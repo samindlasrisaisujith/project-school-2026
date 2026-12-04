@@ -1,0 +1,719 @@
+{
+  "current_test_accuracy_percent": {
+    "approval": 85.4145616999594,
+    "repayment_risk": 80.19595890512794
+  },
+  "current_models": {
+    "approval": {
+      "algorithm": "Decision Tree",
+      "threshold": 0.12878511492156147,
+      "positive_class": "Historically accepted application",
+      "fit_rows": 200000,
+      "threshold_selection": "Maximum validation balanced accuracy subject to 85\u201390% validation accuracy",
+      "validation": {
+        "rows": 1495471,
+        "positive_rate": 0.07558421393661262,
+        "threshold": 0.12878511492156147,
+        "accuracy": 0.8542619683029627,
+        "balanced_accuracy": 0.7183363454508909,
+        "precision": 0.27301875770753553,
+        "recall": 0.558203726312437,
+        "f1": 0.36668904134666513,
+        "roc_auc": 0.831401109918168,
+        "pr_auc": 0.37784547070860847,
+        "brier": 0.056947737472415695,
+        "confusion_matrix": [
+          [
+            1214428,
+            168009
+          ],
+          [
+            49938,
+            63096
+          ]
+        ],
+        "confusion_label_order": [
+          "Rejected",
+          "Accepted"
+        ],
+        "predicted_positive_count": 231105
+      },
+      "test": {
+        "rows": 1495471,
+        "positive_rate": 0.07558354525096107,
+        "threshold": 0.12878511492156147,
+        "accuracy": 0.8541456169995941,
+        "balanced_accuracy": 0.7159928290600773,
+        "precision": 0.27170267123168634,
+        "recall": 0.5532366653986004,
+        "f1": 0.3644289298316671,
+        "roc_auc": 0.8306137630306497,
+        "pr_auc": 0.3741311438323953,
+        "brier": 0.05715335601433406,
+        "confusion_matrix": [
+          [
+            1214816,
+            167622
+          ],
+          [
+            50499,
+            62534
+          ]
+        ],
+        "confusion_label_order": [
+          "Rejected",
+          "Accepted"
+        ],
+        "predicted_positive_count": 230156
+      }
+    },
+    "repayment_risk": {
+      "algorithm": "Random Forest",
+      "threshold": 0.4583267491095441,
+      "positive_class": "Charged Off or Default",
+      "fit_rows": 201777,
+      "threshold_selection": "Maximum validation accuracy, then balanced accuracy",
+      "validation": {
+        "rows": 67259,
+        "positive_rate": 0.1990216922642323,
+        "threshold": 0.4583267491095441,
+        "accuracy": 0.8023015507218365,
+        "balanced_accuracy": 0.5120545650594063,
+        "precision": 0.5625879043600562,
+        "recall": 0.029881966233378156,
+        "f1": 0.056749663048875645,
+        "roc_auc": 0.687337615124618,
+        "pr_auc": 0.3462958412890906,
+        "brier": 0.14805149271166115,
+        "confusion_matrix": [
+          [
+            53562,
+            311
+          ],
+          [
+            12986,
+            400
+          ]
+        ],
+        "repayment_yes": {
+          "positive_label": "Yes / Fully Paid / no default",
+          "precision": 0.8048626555268378,
+          "recall": 0.9942271638854343,
+          "f1": 0.8895790601307081,
+          "confusion_matrix": [
+            [
+              400,
+              12986
+            ],
+            [
+              311,
+              53562
+            ]
+          ],
+          "confusion_label_order": [
+            "No / default",
+            "Yes / Fully Paid"
+          ]
+        },
+        "predicted_default_count": 711,
+        "predicted_repayment_yes_count": 66548,
+        "predicted_repayment_yes_rate": 0.9894289240101697
+      },
+      "test": {
+        "rows": 67259,
+        "positive_rate": 0.1990216922642323,
+        "threshold": 0.4583267491095441,
+        "accuracy": 0.8019595890512794,
+        "balanced_accuracy": 0.5113919581257323,
+        "precision": 0.5470085470085471,
+        "recall": 0.02868668758404303,
+        "f1": 0.054514480408858604,
+        "roc_auc": 0.6894841434840353,
+        "pr_auc": 0.34866042165554717,
+        "brier": 0.14781505592057723,
+        "confusion_matrix": [
+          [
+            53555,
+            318
+          ],
+          [
+            13002,
+            384
+          ]
+        ],
+        "repayment_yes": {
+          "positive_label": "Yes / Fully Paid / no default",
+          "precision": 0.804648647024355,
+          "recall": 0.9940972286674216,
+          "f1": 0.8893963298181516,
+          "confusion_matrix": [
+            [
+              384,
+              13002
+            ],
+            [
+              318,
+              53555
+            ]
+          ],
+          "confusion_label_order": [
+            "No / default",
+            "Yes / Fully Paid"
+          ]
+        },
+        "predicted_default_count": 702,
+        "predicted_repayment_yes_count": 66557,
+        "predicted_repayment_yes_rate": 0.9895627350986486
+      }
+    }
+  },
+  "model_id": "lc-dt-rf-b41944ae4bff8574684c",
+  "source": {
+    "dataset": "Original cleaned Lending Club accepted and rejected archives",
+    "synthetic": false,
+    "cleaned_source_records": 29909409,
+    "accepted_source_records": 2260668,
+    "rejected_source_records": 27648741,
+    "quarter_approval_records": 7477352,
+    "quarter_resolved_accepted_records": 336295,
+    "full_resolved_accepted_records": 1345350,
+    "source_bytes": 7774738618,
+    "source_modified_ns": 1794723304773221977,
+    "sampling": {
+      "type": "systematic",
+      "period": 4,
+      "zero_based_offset": 3,
+      "definition": "Select source records whose zero-based ordinal modulo 4 equals the seeded offset.",
+      "order_caveat": "Source is ordered by archive and loan/application records; this is a systematic sample without a shuffled permutation."
+    },
+    "provenance": {
+      "accepted": {
+        "clean_rows": 2260668,
+        "missing_dti": 1711,
+        "footer_rows_removed": 32,
+        "dti_minus_one_cleared": 2,
+        "section_headers_removed": 1,
+        "first_date": "2007-06",
+        "last_date": "2018-12",
+        "rows_per_year": {
+          "2007": 603,
+          "2008": 2393,
+          "2009": 5281,
+          "2010": 12537,
+          "2011": 21721,
+          "2012": 53367,
+          "2013": 134814,
+          "2014": 235629,
+          "2015": 421095,
+          "2016": 434407,
+          "2017": 443579,
+          "2018": 495242
+        }
+      },
+      "rejected": {
+        "clean_rows": 27648741,
+        "dti_minus_one_cleared": 1203063,
+        "unusual_loan_amount_preserved": 1288,
+        "first_date": "2007-05-26",
+        "last_date": "2018-12-31",
+        "rows_per_year": {
+          "2007": 5274,
+          "2008": 25596,
+          "2009": 56991,
+          "2010": 112561,
+          "2011": 217792,
+          "2012": 337277,
+          "2013": 760942,
+          "2014": 1933700,
+          "2015": 2859379,
+          "2016": 4769874,
+          "2017": 7072573,
+          "2018": 9496782
+        }
+      },
+      "cleaned_merged_total": 29909409,
+      "outcome_labels": "application_outcome is 1 for accepted and 0 for rejected after explicit outcome recoding upstream.",
+      "upstream_data_cleaning": "Standardized shared header names, stripped text, normalized calendar dates, removed accepted CSV section/footer rows, cleared DTI -1 sentinels. Preserved other anomalies and missingness. No target balancing."
+    },
+    "artifact_hashes": {
+      "approval_selected_artifact": "703075d6fa03ac5d798e82025550b4c0de5cdb9b41f7c7657dbd9488f13447f1",
+      "repayment_selected_artifact": "6b8ec52f4787923987d2338f16d27d48d4c9470312c8d4d9032ffce2de53cb44",
+      "quarter_approval_npz": "e45cc4ea8bcb8579ddde6cc39990e67948eb0b7944ee386de5bb92b2a4b5be78",
+      "quarter_repayment_npz": "f635e73c7ba08d5adf552c0e62b9eabbc61f1373ecb17f7a87a308d0005e5f52"
+    },
+    "learned_model_hashes": {
+      "approval": "69e618f182b2d0f404d505c0cb7eed90b8b155457ee52d01ed08b8e939209240",
+      "repayment_risk": "8034ef01d0350f6c6321a2ed65dc8a313cd75207b9de6631355f3d57821b9780"
+    },
+    "build_mode": "packaged validated fitted learners"
+  },
+  "evaluation_protocol": {
+    "type": "Stratified random 60/20/20",
+    "seed": 192,
+    "approval_cohorts": {
+      "train": {
+        "n": 4486410,
+        "accepted": 339100,
+        "approval_prevalence": 0.0755838186879933,
+        "first_month_code": 24088,
+        "last_month_code": 24227
+      },
+      "validation": {
+        "n": 1495471,
+        "accepted": 113034,
+        "approval_prevalence": 0.07558421393661262,
+        "first_month_code": 24088,
+        "last_month_code": 24227
+      },
+      "test": {
+        "n": 1495471,
+        "accepted": 113033,
+        "approval_prevalence": 0.07558354525096107,
+        "first_month_code": 24088,
+        "last_month_code": 24227
+      }
+    },
+    "repayment_cohorts": {
+      "train": {
+        "rows": 201777,
+        "defaults": 40159,
+        "no_defaults": 161618,
+        "default_rate": 0.19902664823047225,
+        "start_month": "2007-07",
+        "end_month": "2018-12"
+      },
+      "validation": {
+        "rows": 67259,
+        "defaults": 13386,
+        "no_defaults": 53873,
+        "default_rate": 0.1990216922642323,
+        "start_month": "2007-07",
+        "end_month": "2018-12"
+      },
+      "test": {
+        "rows": 67259,
+        "defaults": 13386,
+        "no_defaults": 53873,
+        "default_rate": 0.1990216922642323,
+        "start_month": "2007-07",
+        "end_month": "2018-12"
+      }
+    },
+    "date_range": "2007\u20132018, with calendar periods mixed across random cohorts",
+    "approval_fitting": "A fixed natural-frequency 200,000-row subset of the random training cohort",
+    "repayment_fitting": "All 201,777 random training rows among resolved accepted quarter loans",
+    "threshold_data": "Validation labels only for each declared selection rule",
+    "holdout_reuse": "These test cohorts were inspected across previous model, split, and threshold experiments. The chosen deployment protocol and policies follow that research. Metrics are exploratory historical estimates, not a fresh untouched benchmark."
+  },
+  "temporal_comparison": {
+    "approval": {
+      "policy": "band_85_90",
+      "feasible": true,
+      "threshold": 0.14,
+      "minimum_validation_accuracy": 0.85,
+      "maximum_validation_accuracy": 0.9,
+      "validation": {
+        "n": 1463506,
+        "approval_prevalence": 0.053951948266696546,
+        "accuracy": 0.8664426384312739,
+        "balanced_accuracy": 0.6771029115102312,
+        "approval_precision": 0.19327270908257993,
+        "approval_recall": 0.4648615104041338,
+        "approval_f1": 0.2730295456574132,
+        "rejection_recall": 0.8893443126163286,
+        "approval_selection_rate": 0.129765781623034,
+        "roc_auc": 0.7943864459528884,
+        "average_precision": 0.24246354756091618,
+        "brier": 0.04813229689639891,
+        "tp": 36705,
+        "fp": 153208,
+        "tn": 1231339,
+        "fn": 42254
+      },
+      "test": {
+        "n": 1569285,
+        "approval_prevalence": 0.04748277081600857,
+        "accuracy": 0.8492020251260924,
+        "balanced_accuracy": 0.6606904068743152,
+        "approval_precision": 0.14685189783533942,
+        "approval_recall": 0.4523982070483399,
+        "approval_f1": 0.22172890664824954,
+        "rejection_recall": 0.8689826067002906,
+        "approval_selection_rate": 0.146277444823598,
+        "roc_auc": 0.7737362674158759,
+        "average_precision": 0.1751274723463178,
+        "brier": 0.04823655118984537,
+        "tp": 33710,
+        "fp": 195841,
+        "tn": 1298930,
+        "fn": 40804
+      }
+    },
+    "repayment_risk": {
+      "max_validation_accuracy": 0.7757486419348675,
+      "selected_reference": {
+        "threshold": 0.40586733301350403,
+        "validation": {
+          "rows": 73266,
+          "positive_rate": 0.22849616466027897,
+          "threshold": 0.40586733301350403,
+          "accuracy": 0.7757486419348675,
+          "balanced_accuracy": 0.5237931668632292,
+          "precision": 0.5919574216439977,
+          "recall": 0.05979332178483961,
+          "f1": 0.1086154513888889,
+          "roc_auc": 0.6897255274646241,
+          "pr_auc": 0.3931911439788873,
+          "brier": 0.16425493530279303,
+          "confusion_matrix": [
+            [
+              55835,
+              690
+            ],
+            [
+              15740,
+              1001
+            ]
+          ],
+          "repayment_yes": {
+            "positive_label": "Yes / Fully Paid / no default",
+            "precision": 0.7800908138316451,
+            "recall": 0.9877930119416187,
+            "f1": 0.8717408274785324,
+            "confusion_matrix": [
+              [
+                1001,
+                15740
+              ],
+              [
+                690,
+                55835
+              ]
+            ],
+            "confusion_label_order": [
+              "No / default",
+              "Yes / Fully Paid"
+            ]
+          },
+          "predicted_default_count": 1691,
+          "predicted_repayment_yes_count": 71575,
+          "predicted_repayment_yes_rate": 0.9769197171948789
+        },
+        "test": {
+          "rows": 65981,
+          "positive_rate": 0.2172443582243373,
+          "threshold": 0.40586733301350403,
+          "accuracy": 0.7834225004167866,
+          "balanced_accuracy": 0.5136816914840772,
+          "precision": 0.5218253968253969,
+          "recall": 0.03669596762941259,
+          "f1": 0.06856993873028289,
+          "roc_auc": 0.6799088627556793,
+          "pr_auc": 0.3556227351222788,
+          "brier": 0.16038469005681963,
+          "confusion_matrix": [
+            [
+              51165,
+              482
+            ],
+            [
+              13808,
+              526
+            ]
+          ],
+          "repayment_yes": {
+            "positive_label": "Yes / Fully Paid / no default",
+            "precision": 0.7874809536268912,
+            "recall": 0.9906674153387418,
+            "f1": 0.8774652718230148,
+            "confusion_matrix": [
+              [
+                526,
+                13808
+              ],
+              [
+                482,
+                51165
+              ]
+            ],
+            "confusion_label_order": [
+              "No / default",
+              "Yes / Fully Paid"
+            ]
+          },
+          "predicted_default_count": 1008,
+          "predicted_repayment_yes_count": 64973,
+          "predicted_repayment_yes_rate": 0.9847228747669784
+        }
+      },
+      "accuracy_80_90_policy": {
+        "feasible": false,
+        "threshold": null,
+        "accuracy_lower": 0.8,
+        "accuracy_upper": 0.9,
+        "validation": null,
+        "test": null
+      }
+    }
+  },
+  "alternative_thresholds": {
+    "approval_80_90": {
+      "feasible": true,
+      "threshold": 0.1095679012345679,
+      "minimum_validation_accuracy": 0.8,
+      "maximum_validation_accuracy": 0.9,
+      "validation": {
+        "n": 1495471,
+        "approval_prevalence": 0.07558421393661262,
+        "accuracy": 0.8125460139313969,
+        "balanced_accuracy": 0.73360423441493,
+        "approval_precision": 0.23199559141094073,
+        "approval_recall": 0.640603712157404,
+        "approval_f1": 0.34063111545988256,
+        "rejection_recall": 0.8266047566724559,
+        "approval_selection_rate": 0.2087088281885774,
+        "roc_auc": 0.831401109918168,
+        "average_precision": 0.37784547070860847,
+        "brier": 0.056947737472415695,
+        "tp": 72410,
+        "fp": 239708,
+        "tn": 1142729,
+        "fn": 40624
+      },
+      "test": {
+        "n": 1495471,
+        "approval_prevalence": 0.07558354525096107,
+        "accuracy": 0.8121909418504271,
+        "balanced_accuracy": 0.7315665949198901,
+        "approval_precision": 0.23081734778982485,
+        "approval_recall": 0.636584006440597,
+        "approval_f1": 0.3387927198762633,
+        "rejection_recall": 0.8265491833991832,
+        "approval_selection_rate": 0.20845606501229377,
+        "roc_auc": 0.8306137630306497,
+        "average_precision": 0.3741311438323953,
+        "brier": 0.05715335601433406,
+        "tp": 71955,
+        "fp": 239785,
+        "tn": 1142653,
+        "fn": 41078
+      }
+    },
+    "repayment_balanced_with_80_90_validation_accuracy": {
+      "feasible": true,
+      "threshold": 0.3961635276165991,
+      "accuracy_lower": 0.8,
+      "accuracy_upper": 0.9,
+      "validation": {
+        "rows": 67259,
+        "positive_rate": 0.1990216922642323,
+        "threshold": 0.3961635276165991,
+        "accuracy": 0.8000267622176958,
+        "balanced_accuracy": 0.5324740852235197,
+        "precision": 0.48677685950413224,
+        "recall": 0.08800239055729867,
+        "f1": 0.14905732000506136,
+        "roc_auc": 0.687337615124618,
+        "pr_auc": 0.3462958412890906,
+        "brier": 0.14805149271166115,
+        "confusion_matrix": [
+          [
+            52631,
+            1242
+          ],
+          [
+            12208,
+            1178
+          ]
+        ],
+        "repayment_yes": {
+          "positive_label": "Yes / Fully Paid / no default",
+          "precision": 0.8117182559879085,
+          "recall": 0.9769457798897407,
+          "f1": 0.886700586292877,
+          "confusion_matrix": [
+            [
+              1178,
+              12208
+            ],
+            [
+              1242,
+              52631
+            ]
+          ],
+          "confusion_label_order": [
+            "No / default",
+            "Yes / Fully Paid"
+          ]
+        },
+        "predicted_default_count": 2420,
+        "predicted_repayment_yes_count": 64839,
+        "predicted_repayment_yes_rate": 0.9640196850979051
+      },
+      "test": {
+        "rows": 67259,
+        "positive_rate": 0.1990216922642323,
+        "threshold": 0.3961635276165991,
+        "accuracy": 0.7999672906228162,
+        "balanced_accuracy": 0.5309211068528121,
+        "precision": 0.4853195164075993,
+        "recall": 0.08396832511579262,
+        "f1": 0.14316647560820278,
+        "roc_auc": 0.6894841434840353,
+        "pr_auc": 0.34866042165554717,
+        "brier": 0.14781505592057723,
+        "confusion_matrix": [
+          [
+            52681,
+            1192
+          ],
+          [
+            12262,
+            1124
+          ]
+        ],
+        "repayment_yes": {
+          "positive_label": "Yes / Fully Paid / no default",
+          "precision": 0.8111882727930647,
+          "recall": 0.9778738885898316,
+          "f1": 0.886766092108807,
+          "confusion_matrix": [
+            [
+              1124,
+              12262
+            ],
+            [
+              1192,
+              52681
+            ]
+          ],
+          "confusion_label_order": [
+            "No / default",
+            "Yes / Fully Paid"
+          ]
+        },
+        "predicted_default_count": 2316,
+        "predicted_repayment_yes_count": 64943,
+        "predicted_repayment_yes_rate": 0.965565946564772
+      }
+    },
+    "repayment_maximum_balanced_accuracy": {
+      "threshold": 0.20202982453192903,
+      "validation": {
+        "rows": 67259,
+        "positive_rate": 0.1990216922642323,
+        "threshold": 0.20202982453192903,
+        "accuracy": 0.6224743157049614,
+        "balanced_accuracy": 0.6370029009657764,
+        "precision": 0.29791961219955565,
+        "recall": 0.6611385029134917,
+        "f1": 0.41074909495962125,
+        "roc_auc": 0.687337615124618,
+        "pr_auc": 0.3462958412890906,
+        "brier": 0.14805149271166115,
+        "confusion_matrix": [
+          [
+            33017,
+            20856
+          ],
+          [
+            4536,
+            8850
+          ]
+        ],
+        "repayment_yes": {
+          "positive_label": "Yes / Fully Paid / no default",
+          "precision": 0.8792107155220622,
+          "recall": 0.612867299018061,
+          "f1": 0.7222671887646841,
+          "confusion_matrix": [
+            [
+              8850,
+              4536
+            ],
+            [
+              20856,
+              33017
+            ]
+          ],
+          "confusion_label_order": [
+            "No / default",
+            "Yes / Fully Paid"
+          ]
+        },
+        "predicted_default_count": 29706,
+        "predicted_repayment_yes_count": 37553,
+        "predicted_repayment_yes_rate": 0.5583342006274253
+      },
+      "test": {
+        "rows": 67259,
+        "positive_rate": 0.1990216922642323,
+        "threshold": 0.20202982453192903,
+        "accuracy": 0.6228162773755185,
+        "balanced_accuracy": 0.6350548704159047,
+        "precision": 0.2970977682955738,
+        "recall": 0.6553862244135664,
+        "f1": 0.40885471280438074,
+        "roc_auc": 0.6894841434840353,
+        "pr_auc": 0.34866042165554717,
+        "brier": 0.14781505592057723,
+        "confusion_matrix": [
+          [
+            33117,
+            20756
+          ],
+          [
+            4613,
+            8773
+          ]
+        ],
+        "repayment_yes": {
+          "positive_label": "Yes / Fully Paid / no default",
+          "precision": 0.8777365491651206,
+          "recall": 0.6147235164182429,
+          "f1": 0.7230549217820376,
+          "confusion_matrix": [
+            [
+              8773,
+              4613
+            ],
+            [
+              20756,
+              33117
+            ]
+          ],
+          "confusion_label_order": [
+            "No / default",
+            "Yes / Fully Paid"
+          ]
+        },
+        "predicted_default_count": 29529,
+        "predicted_repayment_yes_count": 37730,
+        "predicted_repayment_yes_rate": 0.560965818700843
+      }
+    }
+  },
+  "majority_baselines": {
+    "approval_always_reject_test": 0.9244164547490389,
+    "repayment_always_yes_test": 0.8009783077357677
+  },
+  "target_definition": {
+    "approval": "Accepted archive=1, rejected archive=0",
+    "repayment_risk": "Fully Paid=0; Charged Off or Default=1 over the observed loan term. Unresolved and other statuses are excluded."
+  },
+  "limitations": [
+    "The deployed Random Forest detects only about 2.87% of defaults at its accuracy-selected cutoff. Its accuracy is close to the no-default majority baseline.",
+    "Approval precision is about 27.17% at the selected cutoff. The score imitates archive acceptance and does not establish bank eligibility.",
+    "The 0.3961635 repayment cutoff increases default recall to about 8.40%, but its test accuracy is 79.996729%, strictly below 80%.",
+    "Random splits describe historical interpolation. Chronological tests show weaker future-period performance.",
+    "Resolved accepted-loan outcomes exclude rejected applicants and unresolved loans. The outcome describes the observed loan term, not 12-month default or on-time payment of every installment.",
+    "State, archive coverage, missingness and other proxies can reflect source and population differences. These models do not establish fairness or real-world lending validity.",
+    "Missing optional bureau attributes use training imputation and missing indicators. A shorter application can score differently from a complete credit report."
+  ],
+  "artifact_sha256": "446d7d961d84bbf7ac2f664abb98f2fdc7e66a34f70f190c03aa9f425887b0c4",
+  "software": {
+    "python": "3.9.6",
+    "scikit_learn": "1.6.1",
+    "numpy": "2.0.2"
+  }
+}
