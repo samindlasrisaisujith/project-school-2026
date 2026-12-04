@@ -93,11 +93,12 @@ DEFAULT_DATABASE_URL = 'mysql+pymysql://credit_lens_app:@127.0.0.1:3306/credit_l
 
 
 def resolve_database_url(database_url: Optional[str] = None) -> str:
-    """Resolve local demo storage with an explicitly empty MySQL password.
+    """Resolve local demo storage using PyMySQL and an empty MySQL password.
 
     An explicit empty URL disables storage for tests or prediction-only use.
     SQLite URLs remain usable for isolated tests. Passwordless MySQL is limited
-    to loopback hosts; it is not a remote deployment configuration.
+    to loopback hosts; it is not a remote deployment configuration. PyMySQL
+    supports MySQL 8+ ``caching_sha2_password`` authentication.
     """
     configured = (database_url if database_url is not None else
                   os.environ.get('CREDIT_LENS_DATABASE_URL', DEFAULT_DATABASE_URL))
@@ -107,7 +108,7 @@ def resolve_database_url(database_url: Optional[str] = None) -> str:
     if url.get_backend_name() == 'mysql':
         if (url.host or '').lower() not in {'localhost', '127.0.0.1', '::1'}:
             raise ValueError('Passwordless MySQL must use a loopback host.')
-        url = url.set(password='')
+        url = url.set(drivername='mysql+pymysql', password='')
         url = url.difference_update_query(
             [key for key in url.query if key.lower() in {'password', 'passwd', 'pass'}])
     return url.render_as_string(hide_password=False)
