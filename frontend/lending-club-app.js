@@ -31,10 +31,11 @@
   const optionLabels = fieldCopy.options ?? {};
   const state = {schema: null, metrics: null, example: null, result: null, payload: null, record: null,
     profileInputs: {},
-    generation: 0, dirty: false, persistence: null, sharedRecords: false, editingId: null,
+    generation: 0, dirty: false, persistence: null, sharedRecords: false, browserMode: false, editingId: null,
     submitting: false, pending: null,
     historyOffset: 0, historyLimit: 20, historyTotal: 0, historyGeneration: 0};
   const identities = new Map();
+  let browserRuntime = null;
   const comparison = {baseline: null, run: 0, controller: null, busy: false, profiles: [], cache: new Map()};
   const scenarioFields = {amount: "loan_amount", income: "annual_inc", dti: "dti_percent"};
   const dollars = new Intl.NumberFormat("en-US", {style: "currency", currency: "USD", maximumFractionDigits: 2});
@@ -163,6 +164,9 @@
   }
 
   async function request(path, options = {}, base = apiBase) {
+    if (state.browserMode) {
+      return browserRuntime.request(path, options);
+    }
     const controller = new AbortController();
     const cancel = () => controller.abort();
     if (options.signal?.aborted) cancel();
@@ -358,8 +362,8 @@
   }
 
   function exportRecord(record) {
-    const result = {...record, inputs: visibleInputs(record.inputs), prediction: visiblePrediction(record.prediction)};
-    if (record.validated_inputs) result.validated_inputs = visibleInputs(record.validated_inputs);
+    const result = {...record, inputs: knownInputs(record.inputs), prediction: record.prediction};
+    if (record.validated_inputs) result.validated_inputs = knownInputs(record.validated_inputs);
     return result;
   }
 
@@ -592,6 +596,8 @@
     const defaultRisk = Number(probabilities.default_risk_probability);
     const repayment = probabilities.repayment_likelihood ?? (Number.isFinite(defaultRisk) ? 1 - defaultRisk : null);
     const visibleResponse = visiblePrediction(response);
+    const drivers = globalThis.CreditLensBrowserModel?.metadata?.global_importance ?? {};
+    const riskBand = defaultRisk < 0.15 ? "Low" : defaultRisk < 0.3 ? "Medium" : "High";
     const rangeWarnings = visibleResponse.out_of_range ?? visibleResponse.warnings ?? [];
     const warnings = Array.isArray(rangeWarnings) ? rangeWarnings : [rangeWarnings];
     const noticeText = warning => {
@@ -610,10 +616,19 @@
       <div class="prediction ${risk ? "risk" : ""} ${decision === "No" ? "decision-no" : ""}"><span class="prediction-label">${label}</span><strong>${escaped(decision ?? "—")}</strong></div>`;
     get("assessment-result").innerHTML = `
       <p id="stale-result" class="result-stale" hidden>Profile changed. Run the assessment to update these results.</p>
+      <div class="live-risk-heading"><span class="eyebrow">LIVE RISK SCORE</span><strong class="risk-score">${percentage(defaultRisk)}</strong><span class="risk-band risk-band-${riskBand.toLowerCase()}">${riskBand} historical default risk</span></div>
       <div class="prediction-grid">
         ${prediction("Approval", decisions.approval, false)}
         ${prediction("Repayment", decisions.repayment, true)}
       </div>
+      <div class="probability-cards">
+        <div><span>Approval probability</span><strong>${percentage(approval)}</strong></div>
+        <div><span>Repayment likelihood</span><strong>${percentage(Number(repayment))}</strong></div>
+      </div>
+      <section class="driver-card"><h3>Key model drivers</h3><p>Global model feature importance—not an individual explanation or causal effect.</p>
+        <ul>${(drivers.repayment_risk ?? []).slice(0, 4).map(item =>
+          `<li><span>${escaped(labels[item.name] ?? readable(item.name))}</span><b>${percentage(item.importance)}</b></li>`).join("")}</ul>
+      </section>
       ${decisions.approval === "No" ? '<p class="result-note">Repayment is shown as No because the loan was not approved.</p>' : ""}
       <details class="probability-details"><summary>View probability details</summary>
         <dl class="probability-values">
@@ -625,6 +640,34 @@
       ${warnings.filter(Boolean).length ? `<div class="imputation"><strong>Input notices</strong>${warnings.filter(Boolean).map(warning => `<p>${escaped(noticeText(warning))}</p>`).join("")}</div>` : ""}
       ${record ? `<div class="saved-record"><strong>Assessment saved</strong><span>${escaped(savedDate(record.created_at))}</span><code>${escaped(record.id)}</code><a href="#history">View saved assessments</a></div>` : ""}`;
     get("download-result").hidden = false;
+    if (record) updateDashboardRevisionTimeline(record.id);
+  }
+
+  async function updateDashboardRevisionTimeline(id) {
+    const status = get("dashboard-revision-status");
+    const list = get("dashboard-revision-list");
+    if (!status || !list) return;
+    list.replaceChildren();
+    if (!state.browserMode && !state.sharedRecords) {
+      status.textContent = "Revision timeline is available in local shared-record mode.";
+      return;
+    }
+    status.textContent = "Loading saved revisions…";
+    try {
+      const response = await request("/api/assessments/" + encodeURIComponent(id) + "/revisions");
+      const revisions = response.revisions ?? [];
+      status.textContent = revisions.length
+        ? revisions.length + (revisions.length === 1 ? " saved revision." : " saved revisions.")
+        : "No revisions are available.";
+      for (const revision of revisions) {
+        const item = document.createElement("li");
+        item.innerHTML = `<strong>Revision ${Number(revision.revision_number)}</strong><time datetime="${escaped(revision.created_at)}">${escaped(savedDate(revision.created_at))}</time><span>Approval ${escaped(revision.prediction?.decisions?.approval ?? "—")} · ${percentage(revision.prediction?.probabilities?.approval_probability)}</span>`;
+        list.append(item);
+      }
+    } catch (error) {
+      status.textContent = error.message;
+      status.dataset.error = "true";
+    }
   }
 
   function recordInputValue(name, value) {
@@ -830,9 +873,13 @@
       return;
     }
     const available = state.persistence.configured && state.persistence.available;
-    get("storage-title").textContent = available ? "Ready to save" : "Saving unavailable";
+    get("storage-title").textContent = available
+      ? state.browserMode ? "Saved in this browser" : "Ready to save"
+      : "Saving unavailable";
     setStatus("storage-status", available
-      ? "Your profile and results will be saved with each assessment."
+      ? state.browserMode
+        ? "Assessments and revision snapshots are stored in this browser only. Export a JSON backup to move them."
+        : "Your profile and results will be saved with each assessment."
       : localApi() ? localStartupMessage : state.persistence.configured
         ? "The saving service could not be reached. Retry the connection to continue."
         : "The saving service needs to be connected before you can submit an assessment.", !available);
@@ -840,12 +887,14 @@
     get("storage-status").closest(".storage-banner").dataset.available = String(available);
     get("retry-storage").hidden = Boolean(available);
     get("history-access-note").textContent = state.sharedRecords
-      ? "All records in this local demo are shared with anyone using this computer. Use sample data only."
+      ? state.browserMode
+        ? "These records are stored in this browser’s localStorage. Anyone using this browser profile can access them; use sample data only and export a JSON backup."
+        : "All records in this local demo are shared with anyone using this computer. Use sample data only."
       : identity.persistent
         ? "This browser’s access key keeps its records separate. Clearing browser storage removes access to this history."
         : "Browser storage is blocked. Records are saved in MySQL, but you can reopen them here only while this page stays open. Download each record to keep a copy.";
     if (!available) {
-      setStatus("history-status", "MySQL must be connected before saved assessments can be loaded.", true);
+      setStatus("history-status", "Assessment storage must be available before saved assessments can be loaded.", true);
       get("history-pagination").hidden = true;
     }
     updateSubmitButton();
@@ -853,7 +902,7 @@
 
   async function loadHistory(offset = 0) {
     if (!canSave()) {
-      setStatus("history-status", "Connect MySQL to view saved assessments.", true);
+      setStatus("history-status", "Assessment storage must be available to view saved assessments.", true);
       return;
     }
     const generation = state.generation;
@@ -872,7 +921,7 @@
       state.historyOffset = offset;
       state.historyTotal = Number(response.total) || 0;
       get("history-total").textContent = count(state.historyTotal) + (state.historyTotal === 1 ? " record" : " records");
-      get("history-content").innerHTML = response.items.length ? `<div class="table-wrap history-table" tabindex="0" role="region" aria-label="Saved assessment records"><table><thead><tr><th>Saved</th><th>Requested amount</th><th>State</th><th>Approval</th><th>Repayment</th><th>Actions</th></tr></thead><tbody>${response.items.map(item => `<tr><td data-label="Saved"><time datetime="${escaped(item.created_at)}">${escaped(savedDate(item.created_at))}</time><small>${escaped(item.id)}</small></td><td data-label="Requested amount">${Number.isFinite(Number(item.loan_amount)) && item.loan_amount != null ? escaped(new Intl.NumberFormat("en-US", {style: "currency", currency: "USD", maximumFractionDigits: 2}).format(item.loan_amount)) : "—"}</td><td data-label="State">${escaped(item.state ?? "—")}</td><td data-label="Approval"><span class="decision-pill ${item.decisions?.approval === "Yes" ? "yes" : "no"}">${escaped(item.decisions?.approval ?? "—")}</span></td><td data-label="Repayment"><span class="decision-pill ${item.decisions?.repayment === "Yes" ? "yes" : "no"}">${escaped(item.decisions?.repayment ?? "—")}</span></td><td data-label="Actions"><div class="record-actions"><button type="button" class="secondary" data-record-action="read" data-record-id="${escaped(item.id)}">Read</button>${state.sharedRecords ? `<button type="button" class="secondary" data-record-action="edit" data-record-id="${escaped(item.id)}">Edit</button><button type="button" class="secondary delete-record" data-record-action="delete" data-record-id="${escaped(item.id)}">Delete</button>` : ""}</div></td></tr>`).join("")}</tbody></table></div>` : '<div class="empty-history"><h3>No saved assessments yet</h3><p>Create an assessment to add the first record to MySQL.</p><a href="#assessment">Create an assessment</a></div>';
+      get("history-content").innerHTML = response.items.length ? `<div class="table-wrap history-table" tabindex="0" role="region" aria-label="Saved assessment records"><table><thead><tr><th>Saved</th><th>Requested amount</th><th>State</th><th>Approval</th><th>Repayment</th><th>Actions</th></tr></thead><tbody>${response.items.map(item => `<tr><td data-label="Saved"><time datetime="${escaped(item.created_at)}">${escaped(savedDate(item.created_at))}</time><small>${escaped(item.id)}</small></td><td data-label="Requested amount">${Number.isFinite(Number(item.loan_amount)) && item.loan_amount != null ? escaped(new Intl.NumberFormat("en-US", {style: "currency", currency: "USD", maximumFractionDigits: 2}).format(item.loan_amount)) : "—"}</td><td data-label="State">${escaped(item.state ?? "—")}</td><td data-label="Approval"><span class="decision-pill ${item.decisions?.approval === "Yes" ? "yes" : "no"}">${escaped(item.decisions?.approval ?? "—")}</span></td><td data-label="Repayment"><span class="decision-pill ${item.decisions?.repayment === "Yes" ? "yes" : "no"}">${escaped(item.decisions?.repayment ?? "—")}</span></td><td data-label="Actions"><div class="record-actions"><button type="button" class="secondary" data-record-action="read" data-record-id="${escaped(item.id)}">Read</button>${state.sharedRecords ? `<button type="button" class="secondary" data-record-action="edit" data-record-id="${escaped(item.id)}">Edit</button><button type="button" class="secondary delete-record" data-record-action="delete" data-record-id="${escaped(item.id)}">Delete</button>` : ""}</div></td></tr>`).join("")}</tbody></table></div>` : '<div class="empty-history"><h3>No saved assessments yet</h3><p>Create an assessment to add the first record to browser storage.</p><a href="#assessment">Create an assessment</a></div>';
       setStatus("history-status", response.items.length
         ? "Showing " + (offset + 1) + "–" + (offset + response.items.length) + " of " + count(state.historyTotal) + " records."
         : "Your saved records will appear here.");
@@ -905,6 +954,7 @@
       const dialog = get("record-dialog");
       if (!dialog.open) dialog.showModal();
       loadRevisionHistory(id, base);
+      updateDashboardRevisionTimeline(id);
       setStatus("history-status", "Assessment details opened.");
     } catch (error) {
       if (generation === state.generation) setStatus("history-status", error.message, true);
@@ -940,9 +990,19 @@
     }
   }
 
-  async function connect(base) {
+  async function connect(base, {browserDemo = false} = {}) {
     const generation = ++state.generation;
     apiBase = base.replace(/\/+$/, "");
+    state.browserMode = browserDemo;
+    if (browserDemo) {
+      if (!globalThis.CreditLensBrowserModel || !globalThis.CreditLensBrowserRuntime) {
+        throw new Error("The generated browser model or local-storage adapter did not load.");
+      }
+      browserRuntime = globalThis.CreditLensBrowserRuntime.createBrowserRuntime(globalThis.CreditLensBrowserModel);
+    } else {
+      browserRuntime = null;
+    }
+    get("history-data-actions").hidden = !browserDemo;
     state.schema = null;
     state.persistence = null;
     state.sharedRecords = false;
@@ -972,8 +1032,10 @@
       buildForm();
       renderProfileImportFields();
       updateProfileImportSummary();
-      connection("connected", "Service connected");
-      setStatus("api-settings-status", "Connected to " + apiBase);
+      connection("connected", browserDemo ? "Browser Demo Mode" : "Live Local API");
+      setStatus("api-settings-status", browserDemo
+        ? "Static browser mode is using the bundled model; no backend connection is required."
+        : "Connected to " + apiBase);
       setStatus("form-status", "");
       state.example = example.status === "fulfilled" ? example.value.inputs ?? example.value : null;
       if (state.example) {
@@ -1150,6 +1212,82 @@
     }
   };
   get("refresh-history").onclick = () => loadHistory(0);
+  get("export-browser-records").onclick = async () => {
+    try {
+      if (!browserRuntime) throw new Error("Export is available in Browser Demo Mode.");
+      const backup = await browserRuntime.exportRecords();
+      const url = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2)], {type: "application/json"}));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "credit-lens-browser-records.json";
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setStatus("history-status", "Browser records and revision history exported.");
+    } catch (error) {
+      setStatus("history-status", error.message, true);
+    }
+  };
+  get("import-browser-records").onchange = async event => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    try {
+      if (!browserRuntime) throw new Error("Import is available in Browser Demo Mode.");
+      const count = await browserRuntime.importRecords(JSON.parse(await file.text()));
+      setStatus("history-status", count + (count === 1 ? " assessment imported." : " assessments imported."));
+      await loadHistory(0);
+    } catch (error) {
+      setStatus("history-status", error instanceof SyntaxError
+        ? "The selected file is not valid JSON."
+        : error.message, true);
+    } finally {
+      event.target.value = "";
+    }
+  };
+  get("load-preset-small").onclick = () => loadIllustrativePreset("small");
+  get("load-preset-large").onclick = () => loadIllustrativePreset("large");
+  async function loadIllustrativePreset(kind) {
+    if (!state.schema) {
+      setStatus("form-status", "Connect to the assessment service before loading a preset.", true);
+      return;
+    }
+    try {
+      if (!state.example) state.example = await request("/example").then(value => value.inputs ?? value);
+    } catch (error) {
+      setStatus("form-status", error.message, true);
+      return;
+    }
+    const profile = {...state.example};
+    const dtiField = knownFields().find(field => /^dti(?:_|$)/i.test(field.name));
+    if (kind === "small") {
+      profile.loan_amount = 5000;
+      profile.annual_inc = 72000;
+    } else {
+      profile.loan_amount = 20000;
+      profile.annual_inc = 120000;
+    }
+    if (dtiField) profile[dtiField.name] = kind === "small" ? 12 : 18;
+    populate(profile);
+    setStatus("form-status", "Illustrative preset loaded. Review the values before assessment.");
+  }
+  get("mini-planner-form").onsubmit = event => {
+    event.preventDefault();
+    const amount = get("mini-planner-amount").valueAsNumber;
+    const rate = get("mini-planner-rate").valueAsNumber / 1200;
+    const months = get("mini-planner-term").valueAsNumber;
+    if (![amount, rate, months].every(Number.isFinite) || amount <= 0 || months < 1) {
+      setStatus("mini-planner-result", "Enter a positive amount, a valid rate and a term in months.", true);
+      return;
+    }
+    const monthly = rate === 0 ? amount / months : amount * rate / (1 - (1 + rate) ** -months);
+    setStatus("mini-planner-result", "Estimated payment: " + new Intl.NumberFormat("en-US", {
+      style: "currency", currency: "USD", maximumFractionDigits: 2,
+    }).format(monthly) + " per month. Fixed-rate estimate; excludes fees and other charges.");
+  };
+  get("project-map-open").onclick = () => get("project-map-dialog").showModal();
+  get("project-map-close").onclick = () => get("project-map-dialog").close();
+  get("project-map-dialog").addEventListener("click", event => {
+    if (event.target === get("project-map-dialog")) get("project-map-dialog").close();
+  });
   get("create-assessment").onclick = () => {
     state.editingId = null;
     state.record = null;
@@ -1239,5 +1377,36 @@
   }});
   addEventListener("hashchange", route);
   route();
-  connect(apiBase);
+  async function probeLocalApi() {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 1500);
+    try {
+      const response = await fetch(localWorkspace + "health", {signal: controller.signal});
+      if (!response.ok) return false;
+      const health = await response.json();
+      return health?.status === "ok" && Array.isArray(health.models_loaded);
+    } catch (_) {
+      return false;
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+
+  async function initializeConnection() {
+    if (location.hostname === "samindlasrisaisujith.github.io") {
+      connection("loading", "Checking local API…");
+      if (await probeLocalApi()) {
+        await connect(localWorkspace);
+      } else {
+        await connect(location.origin, {browserDemo: true});
+      }
+      return;
+    }
+    await connect(apiBase);
+  }
+
+  initializeConnection().catch(error => {
+    connection("error", "Connection failed");
+    setStatus("storage-status", error.message, true);
+  });
 })();

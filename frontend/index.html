@@ -5,27 +5,31 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="Assess a loan profile, compare hypothetical applications and plan estimated repayment costs.">
   <title>Credit Lens | Loan assessment</title>
-  <link rel="stylesheet" href="lending-club.css?v=5.7.0">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+  <link rel="stylesheet" href="lending-club.css?v=6.0.0">
   <script defer src="field-copy.js?v=5.7.0"></script>
   <script defer src="repayment-planner.js?v=5.7.0"></script>
   <script defer src="profile-import.js?v=5.7.0"></script>
-  <script defer src="lending-club-app.js?v=5.7.0"></script>
+  <script defer src="browser_model.js?v=2"></script>
+  <script defer src="browser-runtime.js?v=2"></script>
+  <script defer src="lending-club-app.js?v=6.0.0"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to main content</a>
   <aside class="sidebar">
     <a class="brand" href="#assessment"><span class="brand-mark">CL</span><span>Credit Lens<small>Loan assessment workspace</small></span></a>
     <nav aria-label="Main navigation">
-      <a href="#assessment" data-route="assessment" aria-current="page"><span aria-hidden="true">◫</span>Assessment</a>
-      <a href="#compare" data-route="compare"><span aria-hidden="true">⇄</span>Compare scenarios</a>
-      <a href="#planner" data-route="planner"><span aria-hidden="true">▤</span>Repayment planner</a>
-      <a href="#history" data-route="history"><span aria-hidden="true">◷</span>Saved assessments</a>
-      <a href="#about" data-route="about"><span aria-hidden="true">ⓘ</span>About</a>
+      <a href="#assessment" data-route="assessment" aria-current="page"><i data-lucide="layout-dashboard" aria-hidden="true"></i>Assessment</a>
+      <a href="#compare" data-route="compare"><i data-lucide="arrow-left-right" aria-hidden="true"></i>Compare scenarios</a>
+      <a href="#planner" data-route="planner"><i data-lucide="calculator" aria-hidden="true"></i>Repayment planner</a>
+      <a href="#history" data-route="history"><i data-lucide="history" aria-hidden="true"></i>Saved assessments</a>
+      <a href="#about" data-route="about"><i data-lucide="info" aria-hidden="true"></i>About</a>
     </nav>
     <div class="sidebar-bottom"><p>Your assessment workspace</p><strong>Amounts in USD</strong></div>
   </aside>
   <main id="main" tabindex="-1">
-    <header class="topbar"><p>Workspace <span>/</span> <strong id="breadcrumb">Assessment</strong></p><span class="connection" id="connection-status" role="status"><i></i>Connecting…</span></header>
+    <header class="topbar"><p>Workspace <span>/</span> <strong id="breadcrumb">Assessment</strong></p><div class="topbar-actions"><button type="button" class="secondary project-map-open" id="project-map-open"><i data-lucide="folder-tree" aria-hidden="true"></i>Project structure &amp; files</button><span class="connection" id="connection-status" role="status"><i></i>Connecting…</span></div></header>
     <div class="view" data-view="assessment" id="assessment">
       <header class="page-title assessment-title"><div><p class="eyebrow">ASSESSMENT</p><h1>Loan assessment</h1><p>Enter an applicant’s details to assess approval and repayment.</p></div></header>
       <section class="storage-banner" aria-label="Assessment saving"><div><strong id="storage-title">Assessment saving</strong><p id="storage-status" role="status">Checking that your results can be saved…</p></div><button type="button" id="retry-storage" class="secondary" hidden>Retry connection</button></section>
@@ -33,7 +37,7 @@
         <a href="#compare"><strong>Compare what-if scenarios</strong><span>Explore a different amount or financial profile.</span></a>
         <a href="#planner"><strong>Plan your repayments</strong><span>Estimate monthly payments and the full loan cost.</span></a>
       </div>
-      <div class="section-heading"><div><h2>Applicant profile</h2><p>Use annual income and requested principal in US dollars.</p></div><button type="button" id="load-example" class="secondary">Load example profile</button></div>
+      <div class="section-heading"><div><h2>Applicant profile</h2><p>Use annual income and requested principal in US dollars. Presets are illustrative, not personal recommendations.</p></div><div class="preset-actions"><button type="button" id="load-example" class="secondary"><i data-lucide="file-check-2" aria-hidden="true"></i>Load verified example</button><button type="button" id="load-preset-small" class="secondary">Smaller loan preset</button><button type="button" id="load-preset-large" class="secondary">Higher income preset</button></div></div>
       <div class="assessment-grid">
         <form id="assessment-form" class="surface" aria-describedby="required-fields-note">
           <p id="required-fields-note" class="required-fields-note">Fields labelled <strong>Required</strong> must be completed. Other application details are optional.</p>
@@ -44,8 +48,24 @@
           <div class="form-actions"><button type="submit" id="submit-assessment" class="primary" disabled>Predict and save</button><button type="button" id="clear-form" class="text-button">Clear profile</button></div>
           <p class="field-note">Submitting saves the applicant details and complete assessment results.</p><p id="form-status" class="form-status" role="status"></p>
         </form>
-        <aside class="result-column" aria-label="Assessment results">
+        <aside class="result-column" aria-label="Assessment results and tools">
           <section class="surface result-card"><div class="result-heading"><h2>Assessment result</h2><button type="button" id="download-result" class="text-button" hidden>Download JSON</button></div><div id="assessment-result" aria-live="polite"><div class="empty-result"><span aria-hidden="true">CL</span><h3>Start with a profile.</h3><p>Enter applicant details or load an example, then select Predict and save.</p></div></div></section>
+          <section class="surface mini-planner" aria-labelledby="mini-planner-title">
+            <div class="result-heading"><h2 id="mini-planner-title">Quick repayment estimate</h2><i data-lucide="calculator" aria-hidden="true"></i></div>
+            <p class="field-note">A fixed-rate estimate only; use the full planner for term comparisons and budget context.</p>
+            <form id="mini-planner-form">
+              <label for="mini-planner-amount">Loan amount (USD)<input id="mini-planner-amount" type="number" min="0.01" step="any" value="10000" required></label>
+              <div class="mini-planner-fields"><label for="mini-planner-rate">Annual rate (%)<input id="mini-planner-rate" type="number" min="0" max="100" step="any" value="12" required></label><label for="mini-planner-term">Months<input id="mini-planner-term" type="number" min="1" max="600" step="1" value="36" required></label></div>
+              <button type="submit" class="secondary">Estimate payment</button>
+              <p id="mini-planner-result" class="mini-planner-result" role="status">Enter terms to estimate a monthly payment.</p>
+            </form>
+            <a class="tool-inline-link" href="#planner">Open full repayment planner</a>
+          </section>
+          <section class="surface dashboard-revisions">
+            <div class="result-heading"><h2>Revision timeline</h2><i data-lucide="git-branch" aria-hidden="true"></i></div>
+            <p id="dashboard-revision-status" class="field-note" role="status">Save an assessment to see its revision history here.</p>
+            <ol id="dashboard-revision-list" class="revision-list"></ol>
+          </section>
         </aside>
       </div>
     </div>
@@ -120,8 +140,8 @@
       </div>
     </div>
     <div class="view" data-view="history" id="history" hidden>
-      <header class="page-title"><div><p class="eyebrow">SAVED ASSESSMENTS</p><h1>All assessment records</h1><p>View and manage assessments saved in the local database.</p></div><div class="history-actions"><button type="button" id="create-assessment" class="primary">Create assessment</button><button type="button" id="refresh-history" class="secondary">Refresh records</button></div></header>
-      <section class="surface history-surface"><div class="section-heading"><div><h2>Assessment history</h2><p id="history-access-note">Records are shared with anyone using this local app. Use sample data only.</p></div><span id="history-total" class="record-count"></span></div><p id="history-status" class="form-status" role="status">Connect MySQL to view saved assessments.</p><div id="history-content"></div><div id="history-pagination" class="history-pagination" hidden><button type="button" id="history-previous" class="secondary">Previous</button><span id="history-page" aria-live="polite"></span><button type="button" id="history-next" class="secondary">Next</button></div></section>
+      <header class="page-title"><div><p class="eyebrow">SAVED ASSESSMENTS</p><h1>All assessment records</h1><p>View and manage assessments saved by the configured storage mode.</p></div><div class="history-actions"><button type="button" id="create-assessment" class="primary">Create assessment</button><button type="button" id="refresh-history" class="secondary">Refresh records</button></div></header>
+      <section class="surface history-surface"><div class="section-heading"><div><h2>Assessment history</h2><p id="history-access-note">Records are shared with anyone using this local app. Use sample data only.</p></div><span id="history-total" class="record-count"></span></div><div class="history-data-actions" id="history-data-actions" hidden><button type="button" id="export-browser-records" class="secondary">Export records JSON</button><label class="secondary file-import-button" for="import-browser-records">Import records JSON<input type="file" id="import-browser-records" accept="application/json,.json"></label><p class="field-note">Import merges records by ID. An imported ID replaces its existing version and revision history.</p></div><p id="history-status" class="form-status" role="status">Assessment storage unavailable.</p><div id="history-content"></div><div id="history-pagination" class="history-pagination" hidden><button type="button" id="history-previous" class="secondary">Previous</button><span id="history-page" aria-live="polite"></span><button type="button" id="history-next" class="secondary">Next</button></div></section>
     </div>
     <div class="view" data-view="about" id="about" hidden>
       <header class="page-title about-title"><div><p class="eyebrow">ABOUT</p><h1>About Credit Lens</h1><p>The resources, models and evaluation behind your assessments.</p></div><img class="title-image" src="assets/workplace.jpg" alt="A bright shared workspace" loading="lazy"></header>
@@ -160,7 +180,7 @@
         <details class="about-details"><summary>Explore dataset and preparation</summary><div id="dataset-content"><section class="surface"><p>Loading dataset details…</p></section></div></details>
         <div class="resource-grid">
           <section class="surface resource-card"><span class="resource-label">PREDICTION</span><h3>scikit-learn</h3><p>The saved Decision Tree and Random Forest models include the settings used to prepare applicant data and produce the assessment results.</p></section>
-          <section class="surface resource-card"><span class="resource-label">APPLICATION &amp; RECORDS</span><h3>FastAPI &amp; MySQL</h3><p>The application receives applicant details, runs the saved models and stores the complete inputs and results in linked database tables.</p></section>
+          <section class="surface resource-card"><span class="resource-label">APPLICATION &amp; RECORDS</span><h3>FastAPI &amp; MySQL</h3><p>The local application receives applicant details, runs the saved models and stores complete inputs and results in linked database tables. Static browser mode uses the bundled model and this browser’s localStorage.</p></section>
           <section class="surface resource-card"><span class="resource-label">DEVELOPER RESOURCE</span><h3>API documentation</h3><p>Explore the input schema, model metrics and assessment endpoints for the connected service.</p><a id="api-docs" href="https://credit-lens-ml-api.vercel.app/docs" target="_blank" rel="noopener">Open API documentation</a></section>
         </div>
       </section>
@@ -191,6 +211,22 @@
         <button type="button" id="close-record-dialog" class="secondary">Close</button>
       </header>
       <div id="record-dialog-content"></div>
+    </section>
+  </dialog>
+  <dialog id="project-map-dialog" class="record-dialog project-map-dialog" aria-labelledby="project-map-title">
+    <section class="record-dialog-card">
+      <header class="record-dialog-heading"><div><p class="eyebrow">PROJECT FILES</p><h2 id="project-map-title">Project structure &amp; files</h2></div><button type="button" class="secondary" id="project-map-close">Close</button></header>
+      <p class="field-note">The Pages deployment serves the static frontend. Local Python + MySQL remains available when this browser can reach the local API.</p>
+      <div class="project-map-tree">
+        <details open><summary>.github/</summary><ul><li><code>workflows/pages.yml</code> — deploys the static frontend on pushes to main.</li></ul></details>
+        <details open><summary>app/</summary><ul><li><code>main.py</code>, <code>inference.py</code>, <code>decision_policy.py</code> — API, model scoring and decision policy.</li><li><code>database.py</code>, <code>setup_database.py</code> — storage and setup logic.</li><li><details><summary>database/</summary><ul><li><code>schema.sql</code> — database tables and indexes.</li><li><code>setup_passwordless.sql</code> — local MySQL setup.</li></ul></details></li><li><code>run_local.py</code>, <code>requirements*.txt</code>, <code>.python-version</code>, <code>.env.example</code>, <code>.gitignore</code>.</li></ul></details>
+        <details open><summary>docs/</summary><ul><li><code>ARCHITECTURE.md</code>, <code>ML_TRAINING.md</code>, <code>MYSQL_SETUP.md</code>.</li></ul></details>
+        <details open><summary>frontend/</summary><ul><li><code>index.html</code>, <code>lending-club-app.js</code>, <code>lending-club.css</code> — interface, app behavior and theme.</li><li><code>browser_model.js</code>, <code>browser-runtime.js</code> — static inference and browser storage.</li><li><code>field-copy.js</code>, <code>profile-import.js</code>, <code>repayment-planner.js</code> — UI helpers.</li><li><details><summary>assets/</summary><ul><li><code>workplace.jpg</code></li></ul></details></li></ul></details>
+        <details open><summary>models/</summary><ul><li><code>model.pkl</code>, <code>metrics.json</code>, <code>example_input.json</code>.</li><li><code>export_browser_model.py</code> and <code>train_and_evaluate.py</code>.</li><li><code>requirements.txt</code></li></ul></details>
+        <details open><summary>tests/</summary><ul><li><code>test_integration.py</code> — FastAPI, persistence and planner coverage.</li><li><code>browser-runtime.test.js</code> — model parity, browser CRUD and backup checks.</li></ul></details>
+        <p><strong>Root files:</strong> <code>README.md</code>, <code>.gitignore</code>, <code>index.html</code>.</p>
+      </div>
+      <a class="tool-inline-link" href="https://samindlasrisaisujith.github.io/project-school-2026/" target="_blank" rel="noreferrer">Open the hosted browser demo</a>
     </section>
   </dialog>
 </body>
