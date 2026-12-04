@@ -46,6 +46,12 @@ jobs:
           python -m pip install -r app/requirements.txt pytest
       - name: Configure MySQL app accounts
         run: mysql --host=127.0.0.1 --port=3306 --user=root --password="$MYSQL_ROOT_PASSWORD" < app/database/setup_passwordless.sql
+      - name: Allow the ephemeral runner to reach MySQL
+        run: |
+          # GitHub-hosted service forwarding reaches MySQL from the Docker bridge,
+          # not from loopback. This wildcard account exists only in this CI container.
+          mysql --host=127.0.0.1 --port=3306 --user=root --password="$MYSQL_ROOT_PASSWORD" \
+            --execute="CREATE USER IF NOT EXISTS 'credit_lens_app'@'%' IDENTIFIED WITH caching_sha2_password BY ''; GRANT ALL PRIVILEGES ON credit_lens.* TO 'credit_lens_app'@'%'; FLUSH PRIVILEGES;"
       - name: Verify MySQL app login
         run: mysql --no-defaults --host=127.0.0.1 --port=3306 --user=credit_lens_app credit_lens -e 'SELECT 1;'
       - name: Initialize MySQL schema
