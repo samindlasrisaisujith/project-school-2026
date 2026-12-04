@@ -30,6 +30,7 @@
   const fieldHelp = fieldCopy.help ?? {};
   const optionLabels = fieldCopy.options ?? {};
   const state = {schema: null, metrics: null, example: null, result: null, payload: null, record: null,
+    profileInputs: {},
     generation: 0, dirty: false, persistence: null, sharedRecords: false, editingId: null,
     submitting: false, pending: null,
     historyOffset: 0, historyLimit: 20, historyTotal: 0, historyGeneration: 0};
@@ -311,6 +312,38 @@
     return Object.fromEntries(Object.entries(inputs).filter(([name]) => visibleFieldNames.has(name)));
   }
 
+  function knownInputs(inputs = {}) {
+    return globalThis.CreditLensProfileImport.knownInputs(inputs, knownFields());
+  }
+
+  function updateProfileImportSummary() {
+    const summary = get("profile-import-summary");
+    if (!summary || !state.schema) return;
+    const additional = knownFields().filter(field => !visibleFieldNames.has(field.name));
+    const provided = additional.filter(field => {
+      const value = state.profileInputs[field.name];
+      return value != null && value !== "";
+    });
+    if (!provided.length) {
+      summary.textContent = "Simplified profile: no additional bureau fields supplied. Missing optional values use the model’s training-time preprocessing.";
+      return;
+    }
+    summary.textContent = "Full profile: " + provided.length + " additional field" +
+      (provided.length === 1 ? "" : "s") + " retained (" +
+      provided.map(field => labels[field.name] ?? field.label ?? readable(field.name)).join(", ") +
+      "). Missing optional values use the model’s training-time preprocessing.";
+  }
+
+  function renderProfileImportFields() {
+    const note = get("profile-import-fields");
+    if (!note || !state.schema) return;
+    const additional = knownFields().filter(field => !visibleFieldNames.has(field.name));
+    note.textContent = additional.length
+      ? "Additional fields accepted in a full profile: " + additional.map(field =>
+        field.label ?? readable(field.name)).join(", ") + "."
+      : "This service has no additional fields beyond the visible form.";
+  }
+
   function visiblePrediction(prediction) {
     const result = {...prediction};
     if (Array.isArray(result.imputed_fields)) {
@@ -340,19 +373,23 @@
   }
 
   function populate(profile) {
-    const inputs = visibleInputs(profile);
+    state.profileInputs = knownInputs(profile);
+    const inputs = visibleInputs(state.profileInputs);
     for (const field of visibleFields()) {
       get("input-" + field.name).value = inputs[field.name] ?? "";
     }
-    get("profile-json").value = JSON.stringify(inputs, null, 2);
+    get("profile-json").value = JSON.stringify(state.profileInputs, null, 2);
     setStatus("json-status", "");
+    updateProfileImportSummary();
     dirtyResult();
   }
 
   function payloadFromForm() {
     // Null uses the backend's existing missing-value handling and saved model
     // preprocessing. Hidden fields never inherit example or imported values.
-    const payload = Object.fromEntries(knownFields().map(field => [field.name, null]));
+    const payload = globalThis.CreditLensProfileImport.payloadWithHiddenFields(
+      knownFields(), visibleFieldNames, state.profileInputs,
+    );
     for (const field of state.schema.numeric_fields.filter(field => visibleFieldNames.has(field.name))) {
       const input = get("input-" + field.name);
       if (input.value === "") continue;
@@ -933,6 +970,8 @@
     if (schema.status === "fulfilled" && Array.isArray(schema.value.numeric_fields) && Array.isArray(schema.value.categorical_fields)) {
       state.schema = schema.value;
       buildForm();
+      renderProfileImportFields();
+      updateProfileImportSummary();
       connection("connected", "Service connected");
       setStatus("api-settings-status", "Connected to " + apiBase);
       setStatus("form-status", "");
@@ -1031,7 +1070,9 @@
   get("clear-form").onclick = () => {
     if (!state.schema) return;
     for (const field of visibleFields()) get("input-" + field.name).value = "";
+    state.profileInputs = {};
     get("profile-json").value = "";
+    updateProfileImportSummary();
     setStatus("form-status", state.editingId
       ? "Editing this saved assessment. Fill its required fields, then Update and save; use Create assessment for a separate record."
       : "Profile cleared. Complete the required fields or load an example.");
@@ -1047,19 +1088,32 @@
       const names = new Set(knownFields().map(field => field.name));
       const unknown = Object.keys(value).filter(name => !names.has(name));
       if (unknown.length) throw new Error("Unknown fields · " + unknown.join(", "));
-      for (const field of state.schema.numeric_fields.filter(field => visibleFieldNames.has(field.name))) {
+      for (const field of state.schema.numeric_fields) {
         if (value[field.name] != null && (typeof value[field.name] !== "number" || !Number.isFinite(value[field.name]))) {
           throw new Error("Use a number for " + (labels[field.name] ?? readable(field.name)) + ".");
+        }
+        if (value[field.name] != null &&
+            ((field.min != null && value[field.name] < field.min) ||
+             (field.max != null && value[field.name] > field.max) ||
+             (field.integer && !Number.isInteger(value[field.name])))) {
+          throw new Error("Enter a value within the allowed range for " +
+            (labels[field.name] ?? field.label ?? readable(field.name)) + ".");
         }
       }
       for (const field of state.schema.categorical_fields) {
         const choices = Array.isArray(field.choices) ? field.choices : Object.values(field.choices ?? {});
-        if (value[field.name] != null && !choices.some(choice => (typeof choice === "object" ? choice.value : choice) === value[field.name])) {
-          throw new Error("Choose a valid value for " + (labels[field.name] ?? readable(field.name)) + ".");
+        if (value[field.name] != null) {
+          const match = choices.find(choice => {
+            const candidate = typeof choice === "object" ? choice.value : choice;
+            return typeof value[field.name] === "string" &&
+              String(candidate).trim().toLowerCase() === value[field.name].trim().toLowerCase();
+          });
+          if (!match) throw new Error("Choose a valid value for " + (labels[field.name] ?? readable(field.name)) + ".");
+          value[field.name] = typeof match === "object" ? match.value : match;
         }
       }
       populate(value);
-      setStatus("json-status", "Profile applied. Review the form before running the assessment.");
+      setStatus("json-status", "Profile applied. Review the visible fields before running the assessment.");
     } catch (error) {
       setStatus("json-status", error instanceof SyntaxError ? "Enter valid JSON with double-quoted field names." : error.message, true);
     }

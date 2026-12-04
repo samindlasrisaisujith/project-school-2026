@@ -5,10 +5,11 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="Assess a loan profile, compare hypothetical applications and plan estimated repayment costs.">
   <title>Credit Lens | Loan assessment</title>
-  <link rel="stylesheet" href="lending-club.css?v=5.6.0">
-  <script defer src="field-copy.js?v=5.6.0"></script>
-  <script defer src="repayment-planner.js?v=5.6.0"></script>
-  <script defer src="lending-club-app.js?v=5.6.0"></script>
+  <link rel="stylesheet" href="lending-club.css?v=5.7.0">
+  <script defer src="field-copy.js?v=5.7.0"></script>
+  <script defer src="repayment-planner.js?v=5.7.0"></script>
+  <script defer src="profile-import.js?v=5.7.0"></script>
+  <script defer src="lending-club-app.js?v=5.7.0"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to main content</a>
@@ -39,7 +40,7 @@
           <fieldset><legend>Loan &amp; income</legend><div class="fields" id="loan-fields"></div></fieldset>
           <fieldset><legend>Credit profile</legend><div class="fields" id="credit-fields"></div></fieldset>
           <fieldset><legend>Application details</legend><div class="fields" id="category-fields"></div></fieldset>
-          <details class="profile-import"><summary>Load a full profile as JSON</summary><label class="json-label" for="profile-json">Applicant fields<textarea id="profile-json" rows="7" spellcheck="false" placeholder='{"loan_amount": 15000, "dti_percent": 20, "state": "CA"}'></textarea></label><div class="form-actions"><button type="button" id="apply-json" class="secondary">Apply JSON to form</button></div><p id="json-status" class="field-note" role="status"></p></details>
+          <details class="profile-import"><summary>Import a simplified or full profile as JSON</summary><p class="field-note">A simplified profile uses the visible fields only. A full profile can also include the additional bureau fields listed below; imported values stay attached to the assessment even though they are not shown in the simplified form. Omitted optional values use the model’s training-time preprocessing.</p><p id="profile-import-fields" class="field-note"></p><label class="json-label" for="profile-json">Applicant fields<textarea id="profile-json" rows="7" spellcheck="false" placeholder='{"loan_amount": 15000, "dti_percent": 20, "state": "CA"}'></textarea></label><div class="form-actions"><button type="button" id="apply-json" class="secondary">Apply JSON to form</button></div><p id="json-status" class="field-note" role="status"></p><p id="profile-import-summary" class="field-note" role="status">Connect to the assessment service to see which additional fields are available.</p></details>
           <div class="form-actions"><button type="submit" id="submit-assessment" class="primary" disabled>Predict and save</button><button type="button" id="clear-form" class="text-button">Clear profile</button></div>
           <p class="field-note">Submitting saves the applicant details and complete assessment results.</p><p id="form-status" class="form-status" role="status"></p>
         </form>

@@ -130,6 +130,13 @@ def _owner_hash(client_token: str) -> str:
     return hashlib.sha256(client_token.encode("utf-8")).hexdigest()
 
 
+def _assessment_update_lock_query(assessment_id: str):
+    """Lock the parent row while this assessment's revision is allocated."""
+    return (select(assessments.c.id)
+            .where(assessments.c.id == assessment_id)
+            .with_for_update())
+
+
 def _iso_utc(value: datetime) -> str:
     # MySQL DATETIME and SQLite store UTC without a timezone offset.
     if value.tzinfo is None:
@@ -339,8 +346,7 @@ class AssessmentStore:
         engine = self._require_engine()
         try:
             with self._guard(), engine.begin() as connection:
-                exists = connection.execute(select(assessments.c.id)
-                                            .where(assessments.c.id == assessment_id)).first()
+                exists = connection.execute(_assessment_update_lock_query(assessment_id)).first()
                 if exists is None:
                     return None
                 revision_number = connection.execute(

@@ -31,8 +31,9 @@ mysql --no-defaults -h 127.0.0.1 -P 3306 -u credit_lens_app credit_lens -e 'SELE
 - `credit_lens_assessments`: UUID, hashed browser key, UTC timestamp, model identity and hash.
 - `credit_lens_assessment_inputs`: one-to-one PK/FK, exact submitted and validated JSON, searchable amount/income/state.
 - `credit_lens_assessment_outputs`: one-to-one PK/FK, complete prediction JSON, final decisions and probabilities.
+- `credit_lens_assessment_revisions`: composite `(assessment_id, revision_number)` key with the submitted/validated inputs and prediction snapshot for each update.
 
-Each save/update commits all changes together. Errors roll back. Parent deletion cascades to both child rows. Same-UUID retries cannot create duplicate cases. The design and JSON/normalization rationale are in EVALUATION_GUIDE.md.
+Each save/update commits all changes together. Errors roll back. Parent deletion cascades to child rows. Same-UUID retries cannot create duplicate cases. Each update locks its assessment parent row with `SELECT ... FOR UPDATE` before reading the maximum revision, so concurrent MySQL updates allocate distinct revision numbers. The SQLite concurrency test checks application-level behavior; verify locking with a real MySQL service before relying on deployment concurrency. See [the architecture overview](ARCHITECTURE.md) for the ER diagram and execution flow.
 
 ## CRUD and inspection
 
@@ -46,6 +47,13 @@ POST creates and saves a scored case; GET lists/reads it; PUT validates and resc
 
 ## Verification
 
-Run the complete suite with `PYTHONDONTWRITEBYTECODE=1 app/.venv/bin/python scripts/run_tests.py`. The total and real MySQL results are recorded in `docs/final-verification.json`; tests use isolated SQLite. The final integration check separately verifies empty-password MySQL CRUD and schema invariants.
+From the repository root, run the integration suite with:
+
+```sh
+app/.venv/bin/python -m pip install -r app/requirements-dev.txt
+app/.venv/bin/python -m pytest -q
+```
+
+Tests use isolated SQLite and do not require a live MySQL service. The real MySQL URL is checked only when the app is run against the configured server; the test suite does not claim to verify live MySQL locking or credentials.
 
 If access is denied, ensure the setup SQL was applied to the same local server/port and clear a stale `CREDIT_LENS_DATABASE_URL` shell override before launch. Do not restore old nonempty credentials in this demonstration project.
