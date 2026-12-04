@@ -12,7 +12,9 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.dialects import mysql
 
-from app.database import AssessmentStore, _assessment_update_lock_query
+from app.database import (
+    AssessmentStore, DEFAULT_DATABASE_URL, _assessment_update_lock_query, resolve_database_url,
+)
 from app.main import create_app
 
 
@@ -35,6 +37,12 @@ def client(tmp_path):
 def example_profile():
     example = json.loads(EXAMPLE_PATH.read_text(encoding="utf-8"))
     return example.get("input", example)
+
+
+def test_mysql_demo_url_uses_loopback_pymysql_and_empty_app_password():
+    expected = "mysql+pymysql://credit_lens_app:@127.0.0.1:3306/credit_lens?charset=utf8mb4"
+    assert DEFAULT_DATABASE_URL == expected
+    assert resolve_database_url("mysql://credit_lens_app:ignored@127.0.0.1:3306/credit_lens?charset=utf8mb4") == expected
 
 
 def create_record(client, profile=None):

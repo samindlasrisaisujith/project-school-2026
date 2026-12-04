@@ -1,0 +1,60 @@
+name: Test Credit Lens
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      MYSQL_ROOT_PASSWORD: credit-lens-ci-root
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: credit-lens-ci-root
+          MYSQL_DATABASE: credit_lens
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping --silent"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: app/requirements.txt
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r app/requirements.txt pytest
+      - name: Configure MySQL app accounts
+        run: mysql --host=127.0.0.1 --port=3306 --user=root --password="$MYSQL_ROOT_PASSWORD" < app/database/setup_passwordless.sql
+      - name: Verify MySQL app login
+        run: mysql --no-defaults --host=127.0.0.1 --port=3306 --user=credit_lens_app credit_lens -e 'SELECT 1;'
+      - name: Initialize MySQL schema
+        env:
+          CREDIT_LENS_DATABASE_URL: mysql+pymysql://credit_lens_app:@127.0.0.1:3306/credit_lens?charset=utf8mb4
+        run: python app/setup_database.py
+      - name: Run pytest
+        env:
+          CREDIT_LENS_DATABASE_URL: mysql+pymysql://credit_lens_app:@127.0.0.1:3306/credit_lens?charset=utf8mb4
+        run: pytest -q
+      - name: Run browser model tests
+        run: node --test tests/browser-runtime.test.js
