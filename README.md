@@ -1,5 +1,9 @@
 # Project School 2026 — Credit Lens
 
+## Live Demo
+
+[Open Credit Lens on GitHub Pages](https://samindlasrisaisujith.github.io/project-school-2026/)
+
 Credit Lens is a local FastAPI application with a browser frontend, a bundled trained model, and MySQL-backed saved assessments.
 
 ## Requirements
