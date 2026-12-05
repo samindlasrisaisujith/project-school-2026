@@ -12,10 +12,10 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.dialects import mysql
 
-from app.database import (
+from app.db.store import (
     AssessmentStore, DEFAULT_DATABASE_URL, _assessment_update_lock_query, resolve_database_url,
 )
-from app.main import create_app
+from app.api.main import create_app
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -212,7 +212,7 @@ def test_training_script_writes_reproducible_evaluation_and_candidate(tmp_path):
 
     output_dir = tmp_path / "training-output"
     result = subprocess.run(
-        [sys.executable, str(ROOT / "models" / "train_and_evaluate.py"),
+        [sys.executable, str(ROOT / "scripts" / "train_and_evaluate.py"),
          "--csv", str(dataset), "--output-dir", str(output_dir), "--max-rows", "500",
          "--seed", "12"],
         cwd=ROOT, check=True, capture_output=True, text=True,
@@ -232,7 +232,7 @@ def test_training_script_writes_reproducible_evaluation_and_candidate(tmp_path):
 
     repeat_dir = tmp_path / "training-output-repeat"
     subprocess.run(
-        [sys.executable, str(ROOT / "models" / "train_and_evaluate.py"),
+        [sys.executable, str(ROOT / "scripts" / "train_and_evaluate.py"),
          "--csv", str(dataset), "--output-dir", str(repeat_dir), "--max-rows", "500",
          "--seed", "12"],
         cwd=ROOT, check=True, capture_output=True, text=True,

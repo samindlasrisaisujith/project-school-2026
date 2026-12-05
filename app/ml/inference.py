@@ -4,10 +4,7 @@ import math
 
 import numpy as np
 
-if __package__:
-    from .decision_policy import apply_decision_policy
-else:
-    from decision_policy import apply_decision_policy
+from .decision_policy import apply_decision_policy
 
 
 def category_code(stage, name, value):

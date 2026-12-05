@@ -20,9 +20,9 @@ mysql --no-defaults --protocol=socket -u root -Nse 'SELECT VERSION(), @@port; SE
 In the verified local setup, this passwordless socket login succeeds and root uses `caching_sha2_password`. If your local root account instead requires a password, add `-p` to the following command and enter it at the prompt; do not put the root password in the app configuration:
 
 ```sh
-mysql --protocol=socket -u root < app/database/setup_passwordless.sql
+mysql --protocol=socket -u root < app/db/setup_passwordless.sql
 # If root requires a password:
-mysql --protocol=socket -u root -p < app/database/setup_passwordless.sql
+mysql --protocol=socket -u root -p < app/db/setup_passwordless.sql
 ```
 
 The script configures only the two loopback `credit_lens_app` accounts and does not change root. Both app accounts use `caching_sha2_password` with an empty password and receive `ALL PRIVILEGES ON credit_lens.*`; no global grants are made.
@@ -39,8 +39,8 @@ Verify the app user over the same TCP host the backend uses, then create the app
 
 ```sh
 mysql -h 127.0.0.1 -P 3306 -u credit_lens_app credit_lens -e 'SELECT 1;'
-app/.venv/bin/python app/setup_database.py
-app/.venv/bin/python app/run_local.py --no-browser
+app/.venv/bin/python scripts/setup_database.py
+./start.sh --no-browser
 ```
 
 If the app login fails, check that the SQL was applied to the same MySQL service and port, that the server has `caching_sha2_password`, and that no stale `CREDIT_LENS_DATABASE_URL` shell variable overrides `app/.env`. The backend connects to `127.0.0.1:3306` using `credit_lens_app`; it does not authenticate as root.
@@ -77,7 +77,7 @@ From the repository root, run the integration suite with:
 
 ```sh
 app/.venv/bin/python -m pip install -r app/requirements-dev.txt
-app/.venv/bin/python -m pytest -q
+app/.venv/bin/python -m pytest -p no:cacheprovider -q
 ```
 
 Tests use isolated SQLite and do not require a live MySQL service. The real MySQL URL is checked only when the app is run against the configured server; the test suite does not claim to verify live MySQL locking or credentials.

@@ -47,7 +47,7 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r app/requirements-dev.txt
       - name: Configure MySQL app accounts
-        run: mysql --host=127.0.0.1 --port=3306 --user=root --password="$MYSQL_ROOT_PASSWORD" < app/database/setup_passwordless.sql
+        run: mysql --host=127.0.0.1 --port=3306 --user=root --password="$MYSQL_ROOT_PASSWORD" < app/db/setup_passwordless.sql
       - name: Allow the ephemeral runner to reach MySQL
         run: |
           # GitHub-hosted service forwarding reaches MySQL from the Docker bridge,
@@ -59,10 +59,10 @@ jobs:
       - name: Initialize MySQL schema
         env:
           CREDIT_LENS_DATABASE_URL: mysql+pymysql://credit_lens_app:@127.0.0.1:3306/credit_lens?charset=utf8mb4
-        run: python app/setup_database.py
+        run: python scripts/setup_database.py
       - name: Run pytest
         env:
           CREDIT_LENS_DATABASE_URL: mysql+pymysql://credit_lens_app:@127.0.0.1:3306/credit_lens?charset=utf8mb4
-        run: python -m pytest -q
+        run: python -m pytest -p no:cacheprovider -q
       - name: Run browser model tests
         run: node --test tests/browser-runtime.test.js

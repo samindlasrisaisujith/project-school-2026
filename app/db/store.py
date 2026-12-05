@@ -22,10 +22,7 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.pool import StaticPool
 
-if __package__:
-    from .decision_policy import apply_decision_policy
-else:
-    from decision_policy import apply_decision_policy
+from ..ml.decision_policy import apply_decision_policy
 
 
 class StorageUnavailable(Exception):

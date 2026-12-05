@@ -29,8 +29,8 @@ from sklearn.ensemble import RandomForestClassifier
 from sklearn.tree import DecisionTreeClassifier
 
 
-ROOT = Path(__file__).resolve().parent
-DEFAULT_BUNDLE = ROOT / "model.pkl"
+ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_BUNDLE = ROOT / "models" / "model.pkl"
 NULLS = {"", "na", "n/a", "nan", "null", "none"}
 
 

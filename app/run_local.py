@@ -14,9 +14,13 @@ from dotenv import load_dotenv
 from sqlalchemy.exc import SQLAlchemyError
 import uvicorn
 
-from database import AssessmentStore, StorageUnavailable, resolve_database_url
-
 ROOT = Path(__file__).resolve().parent
+PROJECT_ROOT = ROOT.parent
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from app.db.store import AssessmentStore, StorageUnavailable, resolve_database_url
+
 APPLICATION_ID = 'credit-lens-sdcfinal'
 
 
@@ -80,7 +84,7 @@ def main():
     print('Press Control-C to stop the application.')
     if not args.no_browser:
         Thread(target=open_when_ready, args=(url,), daemon=True).start()
-    uvicorn.run('main:app', host='127.0.0.1', port=args.port)
+    uvicorn.run('app.api.main:app', host='127.0.0.1', port=args.port)
     return 0
 
 

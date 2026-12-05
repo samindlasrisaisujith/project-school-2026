@@ -20,7 +20,7 @@ From the repository root, install the model-research dependencies and run:
 
 ```sh
 python3.12 -m pip install -r models/requirements.txt
-python3.12 models/train_and_evaluate.py \
+python3.12 scripts/train_and_evaluate.py \
   --csv /path/to/prepared_lending_club.csv \
   --seed 42 \
   --max-rows 20000 \
@@ -38,7 +38,7 @@ Outputs:
 - `evaluation.json`: split sizes, selected threshold, test metrics, baseline metrics and cost assumptions/results.
 - `candidate_models.joblib`: fitted sklearn pipelines and thresholds for research comparison only.
 
-The candidate artifact is **not** compatible with `app/inference.py` and is not the deployed model. Do not replace `models/model.pkl` without a separate implementation, independent validation, artifact review and updated API/model tests.
+The candidate artifact is **not** compatible with `app/ml/inference.py` and is not the deployed model. Do not replace `models/model.pkl` without a separate implementation, independent validation, artifact review and updated API/model tests.
 
 ## Interpreting the committed metrics
 

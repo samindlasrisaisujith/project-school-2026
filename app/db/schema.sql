@@ -1,5 +1,5 @@
 -- Select your existing MySQL database before running this file.
--- The application also provides: python setup_database.py
+-- The application also provides: python scripts/setup_database.py
 -- All created_at values are UTC; application setup never creates users/databases.
 
 CREATE TABLE IF NOT EXISTS credit_lens_assessments (

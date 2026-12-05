@@ -18,16 +18,11 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, create_model, model_validator
 from starlette.responses import JSONResponse, RedirectResponse, Response
 
-if __package__:
-    from .decision_policy import decision_policy_metadata
-    from .database import AssessmentConflict, AssessmentStore, StorageUnavailable
-    from .inference import score
-else:
-    from decision_policy import decision_policy_metadata
-    from database import AssessmentConflict, AssessmentStore, StorageUnavailable
-    from inference import score
+from ..db.store import AssessmentConflict, AssessmentStore, StorageUnavailable
+from ..ml.decision_policy import decision_policy_metadata
+from ..ml.inference import score
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 load_dotenv(ROOT / '.env', override=False)
 
 
@@ -163,9 +158,9 @@ def create_app(bundle_path=None, static_directory=None, database_url=None, store
 
     @app.exception_handler(StorageUnavailable)
     async def storage_unavailable(_request, _error):
-        detail = ('MySQL storage is unavailable. Check the database connection and run setup_database.py.'
+        detail = ('MySQL storage is unavailable. Check the database connection and run scripts/setup_database.py.'
                   if app.state.store.configured else
-                  'MySQL storage is not configured. Set CREDIT_LENS_DATABASE_URL on the server and run setup_database.py.')
+                  'MySQL storage is not configured. Set CREDIT_LENS_DATABASE_URL on the server and run scripts/setup_database.py.')
         return JSONResponse(status_code=503, content={'detail':detail})
 
     @app.exception_handler(AssessmentConflict)

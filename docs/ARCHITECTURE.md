@@ -6,13 +6,13 @@ Credit Lens is an educational, local-first application. It is not a lending deci
 
 ```mermaid
 flowchart LR
-  Browser["Browser UI<br/>frontend/"] -->|JSON profile| API["FastAPI<br/>app/main.py"]
+  Browser["Browser UI<br/>frontend/"] -->|JSON profile| API["FastAPI<br/>app/api/main.py"]
   API --> Validate["Schema validation<br/>category normalization"]
-  Validate --> Predict["Inference<br/>app/inference.py"]
+  Validate --> Predict["Inference<br/>app/ml/inference.py"]
   Predict --> Models["Bundled approval + repayment models<br/>models/model.pkl"]
-  Predict --> Policy["Decision policy<br/>app/decision_policy.py"]
+  Predict --> Policy["Decision policy<br/>app/ml/decision_policy.py"]
   Policy --> API
-  API -->|optional saved assessment| Store["AssessmentStore<br/>app/database.py"]
+  API -->|optional saved assessment| Store["AssessmentStore<br/>app/db/store.py"]
   Store --> MySQL[("MySQL / InnoDB")]
   Store -. "isolated tests" .-> SQLite[("SQLite")]
   Browser -->|local-only arithmetic| Planner["Repayment planner<br/>frontend/repayment-planner.js"]
@@ -23,12 +23,12 @@ The application has no privileged-role activation interface. Shared-record manag
 
 ## End-to-end execution
 
-1. `app/run_local.py` starts the API. `app/main.py` loads the model bundle and exposes its feature contract through `/schema`; `/health` reports model and persistence status.
+1. `./start.sh` launches `app/run_local.py`, which serves `app/api/main.py`. The API loads the model bundle and exposes its feature contract through `/schema`; `/health` reports model and persistence status.
 2. The browser builds the simplified form from that contract. JSON import accepts known schema fields, including additional bureau attributes that are not rendered as controls. Unprovided optional fields are passed as null for the model's training-time imputation.
 3. `/predict` validates and scores without persistence. `/api/assessments` repeats validation, scores, and atomically saves the submitted profile, normalized profile, and result.
 4. The saved assessment is represented by a parent row and one-to-one input/output rows. Updates change the current profile/output and append a numbered immutable snapshot. The update transaction locks the assessment parent row before allocating `MAX(revision_number) + 1`, serializing concurrent writers for that assessment in MySQL/InnoDB.
 5. Scenario comparisons send independent profiles through `/predict`; they do not save records. The repayment planner computes fixed-rate payment estimates in the browser and is independent of model output.
-6. `/metrics` serves the recorded model evaluation. `models/train_and_evaluate.py` can train and evaluate candidate pipelines from a prepared CSV; generated candidates are not drop-in replacements for the deployed model artifact.
+6. `/metrics` serves the recorded model evaluation. `scripts/train_and_evaluate.py` can train and evaluate candidate pipelines from a prepared CSV; generated candidates are not drop-in replacements for the deployed model artifact.
 
 ## Data model
 
@@ -78,15 +78,15 @@ All child rows cascade on assessment deletion. Revision identity is the composit
 
 | Area | Responsibility |
 |---|---|
-| `app/main.py` | API routes, request validation, CORS and static frontend serving |
-| `app/inference.py` | Feature preparation, estimator calls and probability validation |
-| `app/decision_policy.py` | Approval-dependent repayment decision rule |
-| `app/database.py` | SQLAlchemy schema, owner scoping, transactions and revision history |
+| `app/api/main.py` | API routes, request validation, CORS and static frontend serving |
+| `app/ml/inference.py` | Feature preparation, estimator calls and probability validation |
+| `app/ml/decision_policy.py` | Approval-dependent repayment decision rule |
+| `app/db/store.py` | SQLAlchemy schema, owner scoping, transactions and revision history |
 | `frontend/lending-club-app.js` | Assessment form, import/export, comparison and saved-record UI |
 | `frontend/repayment-planner.js` | Fixed-rate amortization and optional budget calculation |
 | `models/model.pkl` | Versioned fitted estimator and feature contract |
 | `models/metrics.json` | Recorded validation/test metrics, protocol and limitations |
-| `models/train_and_evaluate.py` | Reproducible candidate training and held-out evaluation |
+| `scripts/train_and_evaluate.py` | Reproducible candidate training and held-out evaluation |
 
 ## Stakeholder and user evaluation summary template
 

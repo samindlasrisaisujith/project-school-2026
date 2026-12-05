@@ -3,7 +3,11 @@
 from pathlib import Path
 import sys
 
-from database import AssessmentStore, StorageUnavailable, TABLE_NAMES
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from app.db.store import AssessmentStore, StorageUnavailable, TABLE_NAMES
 
 
 def main() -> int:
@@ -12,7 +16,7 @@ def main() -> int:
     except ImportError:
         load_dotenv = None
     if load_dotenv is not None:
-        load_dotenv(Path(__file__).resolve().parent / ".env", override=False)
+        load_dotenv(ROOT / "app" / ".env", override=False)
     store = AssessmentStore()
     try:
         if not store.configured:
